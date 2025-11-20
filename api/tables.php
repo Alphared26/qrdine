@@ -2,70 +2,102 @@
 // api/tables.php
 require __DIR__ . '/db.php';
 
-$method = $_SERVER['REQUEST_METHOD'];
+/*
+  Tabel tables:
+  - id INT PK AI
+  - number INT
+  - token VARCHAR(100)
+  - created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+*/
 
-function random_token($length = 10) {
-    $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    $t = '';
-    for ($i = 0; $i < $length; $i++) {
-        $t .= $chars[random_int(0, strlen($chars)-1)];
-    }
-    return $t;
-}
+$method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
     $res = $mysqli->query("SELECT * FROM tables ORDER BY number ASC");
+    if (!$res) {
+        json_response(['error' => $mysqli->error], 500);
+    }
     $rows = [];
     while ($row = $res->fetch_assoc()) {
-        $row['number'] = (int)$row['number'];
-        $rows[] = $row;
+        $rows[] = [
+            'id'     => (int)$row['id'],
+            'number' => (int)$row['number'],
+            'token'  => $row['token'],
+        ];
     }
     json_response($rows);
 }
 
 if ($method === 'POST') {
-    $data = get_json_input();
+    $data   = get_json_input();
     $action = $data['action'] ?? '';
 
+    // tambah meja 1 per 1
     if ($action === 'add_single') {
         $number = (int)($data['number'] ?? 0);
-        if ($number <= 0) json_response(['error' => 'Nomor meja tidak valid'], 400);
+        if ($number <= 0) {
+            json_response(['success' => false, 'error' => 'Nomor meja tidak valid'], 400);
+        }
 
-        $res = $mysqli->query("SELECT COUNT(*) c FROM tables WHERE number=$number");
-        $c = $res->fetch_assoc()['c'] ?? 0;
-        if ($c > 0) json_response(['error' => 'Nomor meja sudah ada'], 400);
+        $check = $mysqli->query("SELECT id FROM tables WHERE number = $number LIMIT 1");
+        if ($check && $check->num_rows > 0) {
+            json_response(['success' => false, 'error' => 'Nomor meja sudah ada'], 400);
+        }
 
-        $token = random_token(8);
-        $sql = "INSERT INTO tables (number, token) VALUES ($number, '$token')";
-        if (!$mysqli->query($sql)) json_response(['error' => $mysqli->error], 500);
-        json_response(['success' => true, 'id' => $mysqli->insert_id, 'token' => $token]);
+        $token = 'TBL' . $number . '_' . bin2hex(random_bytes(4));
+
+        $sql = "
+          INSERT INTO tables (number, token)
+          VALUES ($number, '$token')
+        ";
+        if (!$mysqli->query($sql)) {
+            json_response(['success' => false, 'error' => $mysqli->error], 500);
+        }
+        json_response(['success' => true, 'id' => (int)$mysqli->insert_id]);
     }
 
+    // tambah banyak meja
     if ($action === 'add_bulk') {
         $count = (int)($data['count'] ?? 0);
-        if ($count <= 0) json_response(['error' => 'Jumlah meja tidak valid'], 400);
+        if ($count <= 0) {
+            json_response(['success' => false, 'error' => 'Jumlah meja harus > 0'], 400);
+        }
 
-        $res = $mysqli->query("SELECT COALESCE(MAX(number),0) AS maxnum FROM tables");
-        $maxnum = (int)($res->fetch_assoc()['maxnum'] ?? 0);
+        $resMax = $mysqli->query("SELECT MAX(number) AS max_num FROM tables");
+        $rowMax = $resMax ? $resMax->fetch_assoc() : null;
+        $start  = (int)($rowMax['max_num'] ?? 0) + 1;
 
-        $number = $maxnum + 1;
         for ($i = 0; $i < $count; $i++) {
-            $token = random_token(8);
-            $sql = "INSERT INTO tables (number, token) VALUES ($number, '$token')";
-            if (!$mysqli->query($sql)) json_response(['error' => $mysqli->error], 500);
-            $number++;
+            $num   = $start + $i;
+            $token = 'TBL' . $num . '_' . bin2hex(random_bytes(4));
+            $sql = "INSERT INTO tables (number, token) VALUES ($num, '$token')";
+            $mysqli->query($sql);
         }
         json_response(['success' => true]);
     }
 
+    // hapus 1 meja
     if ($action === 'delete') {
         $id = (int)($data['id'] ?? 0);
-        if (!$id) json_response(['error' => 'ID wajib'], 400);
-        $mysqli->query("DELETE FROM tables WHERE id=$id");
+        if ($id <= 0) {
+            json_response(['success' => false, 'error' => 'ID tidak valid'], 400);
+        }
+        $sql = "DELETE FROM tables WHERE id = $id";
+        if (!$mysqli->query($sql)) {
+            json_response(['success' => false, 'error' => $mysqli->error], 500);
+        }
         json_response(['success' => true]);
     }
 
-    json_response(['error' => 'Action tidak dikenal'], 400);
+    // hapus semua meja
+    if ($action === 'reset_all') {
+        if (!$mysqli->query("DELETE FROM tables")) {
+            json_response(['success' => false, 'error' => $mysqli->error], 500);
+        }
+        json_response(['success' => true]);
+    }
+
+    json_response(['success' => false, 'error' => 'Action tidak dikenal'], 400);
 }
 
 json_response(['error' => 'Method tidak diizinkan'], 405);
