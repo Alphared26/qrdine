@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cafe Cihuy - Order</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      background: #f4f5f7;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .navbar-brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #ff7b54;
+      margin-right: 8px;
+    }
+    .menu-card {
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .menu-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+    }
+    .menu-card.disabled {
+      opacity: 0.5;
+    }
+    .menu-image {
+      width: 70px;
+      height: 70px;
+      border-radius: 14px;
+      object-fit: cover;
+    }
+    .badge-kosong {
+      background: #6c757d;
+      font-size: 11px;
+    }
+    .category-pill {
+      border-radius: 999px;
+      padding: 6px 14px;
+      border: 1px solid #dee2e6;
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      margin-right: 6px;
+      margin-bottom: 6px;
+      transition: all .15s ease;
+    }
+    .category-pill.active {
+      background: #ff7b54;
+      color: #fff;
+      border-color: #ff7b54;
+      box-shadow: 0 2px 6px rgba(255, 123, 84, 0.5);
+    }
+    .status-pill {
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+    }
+    .footer-links a {
+      color: inherit;
+      text-decoration: none;
+      margin-right: 8px;
+    }
+    .footer-links a:hover {
+      text-decoration: underline;
+    }
+    @media (min-width: 768px) {
+      .menu-container {
+        max-width: 540px;
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark" style="background:#ff7b54;">
+  <div class="container-fluid px-3">
+    <a class="navbar-brand d-flex align-items-center" href="#">
+      <span class="navbar-brand-logo">C</span>
+      <span>Cafe Cihuy</span>
+    </a>
+    <div class="d-flex align-items-center">
+      <span id="nav-table" class="badge bg-light text-dark me-2">Meja -</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="container py-3 menu-container">
+
+  <!-- Status card -->
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted mb-1">Status pesanan</div>
+          <span id="status-text" class="status-pill bg-light border">
+            Belum pesan
+          </span>
+        </div>
+        <div class="text-end">
+          <div class="small text-muted">Total terakhir</div>
+          <div class="fw-bold" id="status-total">Rp 0</div>
+        </div>
+      </div>
+      <button id="btn-new-order" class="btn btn-sm btn-outline-secondary mt-2 d-none">
+        Buat pesanan lagi
+      </button>
+    </div>
+  </div>
+
+  <!-- Search & kategori -->
+  <div class="mb-3">
+    <input
+      type="search"
+      id="search-input"
+      class="form-control form-control-sm"
+      placeholder="Cari menu (contoh: kopi, ayam, dessert)..."
+    />
+  </div>
+  <div id="category-row" class="d-flex flex-wrap mb-2"></div>
+
+  <!-- Menu list -->
+  <div id="menu-list" class="mb-3"></div>
+
+  <!-- Ringkasan & tombol order -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+      <h6 class="mb-2">Ringkasan Pesanan</h6>
+      <ul id="cart-list" class="small mb-2"></ul>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-semibold">Total</span>
+        <span class="fw-bold" id="cart-total">Rp 0</span>
+      </div>
+      <button id="btn-order" class="btn btn-primary w-100" disabled>
+        Buat Pesanan
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="mt-auto py-3 border-top bg-white">
+  <div class="container menu-container small text-muted">
+    <div class="d-flex justify-content-between flex-wrap">
+      <div class="footer-links mb-1">
+        <a href="#" target="_blank">Instagram</a>
+        <a href="#" target="_blank">TikTok</a>
+        <a href="#" target="_blank">Website</a>
+      </div>
+      <div>© <span id="year"></span> Cafe Cihuy. All rights reserved.</div>
+    </div>
+  </div>
+</footer>
+
+<!-- Modals -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title">Pilih Metode Pembayaran</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small mb-2">
+          Subtotal: <span id="pay-subtotal" class="fw-semibold">Rp 0</span><br/>
+          Pajak 10%: <span id="pay-tax" class="fw-semibold">Rp 0</span><br/>
+          Total bayar: <span id="pay-total" class="fw-bold text-primary">Rp 0</span>
+        </p>
+        <button id="btn-pay-qris" class="btn btn-outline-primary w-100 mb-2">
+          Bayar dengan QRIS
+        </button>
+        <button id="btn-pay-ewallet" class="btn btn-outline-success w-100">
+          Bayar dengan E-Wallet (dummy)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="qrisModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title">Scan QRIS</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <div id="qris-qr"></div>
+        <p class="small mt-2 mb-0">
+          Scan QR ini untuk simulasi pembayaran.<br/>
+          Setelah itu tekan "Selesai Bayar" di halaman pembayaran.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+const API_BASE = 'api';
+
+function formatRupiah(n) {
+  return 'Rp ' + (n || 0).toLocaleString('id-ID');
+}
+function getParam(name) {
+  const u = new URL(window.location.href);
+  return u.searchParams.get(name);
+}
+document.getElementById('year').innerText = new Date().getFullYear();
+
+const token = getParam('token') || 'no-token';
+document.getElementById('nav-table').innerText = 'Token: ' + token;
+
+let menuData = [];
+let cart = {};
+let currentCategory = 'Semua';
+let searchTerm = '';
+let lastCreatedOrderId = null;
+let lastTotals = { subtotal: 0, tax: 0, total: 0 };
+
+const statusText = document.getElementById('status-text');
+const statusTotal = document.getElementById('status-total');
+const btnNewOrder = document.getElementById('btn-new-order');
+const paymentModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+const qrisModal = new bootstrap.Modal(document.getElementById('qrisModal'));
+
+// ==== MENU LOADING & RENDERING ====
+async function loadMenu() {
+  const res = await fetch(`${API_BASE}/menu.php?include_inactive=1`);
+  menuData = await res.json();
+  buildCategoryPills();
+  renderMenu();
+}
+
+function buildCategoryPills() {
+  const catRow = document.getElementById('category-row');
+  catRow.innerHTML = '';
+  const baseOrder = ['Semua', 'Makanan', 'Snack', 'Minuman', 'Dessert'];
+  const set = new Set();
+  menuData.forEach(m => set.add(m.category || 'Lainnya'));
+  let categories = Array.from(set);
+  categories.sort();
+
+  const finalCats = ['Semua'];
+  baseOrder.slice(1).forEach(c => {
+    if (set.has(c)) finalCats.push(c);
+  });
+  categories.forEach(c => {
+    if (!finalCats.includes(c)) finalCats.push(c);
+  });
+
+  finalCats.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'category-pill' + (cat === currentCategory ? ' active' : '');
+    btn.textContent = cat;
+    btn.dataset.category = cat;
+    btn.addEventListener('click', () => {
+      currentCategory = cat;
+      document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderMenu();
+    });
+    catRow.appendChild(btn);
+  });
+}
+
+function renderMenu() {
+  const wrap = document.getElementById('menu-list');
+  wrap.innerHTML = '';
+  const term = (searchTerm || '').toLowerCase();
+
+  const filtered = menuData.filter(m => {
+    let okCat = currentCategory === 'Semua' || (m.category || 'Lainnya') === currentCategory;
+    let okSearch = true;
+    if (term) {
+      okSearch =
+        (m.name || '').toLowerCase().includes(term) ||
+        (m.description || '').toLowerCase().includes(term);
+    }
+    return okCat && okSearch;
+  });
+
+  if (filtered.length === 0) {
+    wrap.innerHTML = `<p class="text-center text-muted small mt-3">
+      Menu tidak ditemukan. Coba kategori lain atau ubah kata kunci.
+    </p>`;
+    return;
+  }
+
+  filtered.forEach(m => {
+    const disabled = !m.is_active;
+    const card = document.createElement('div');
+    card.className = 'menu-card' + (disabled ? ' disabled' : '');
+    card.innerHTML = `
+      <div class="d-flex">
+        <div class="me-3">
+          ${
+            m.image_url
+              ? `<img src="${m.image_url}" class="menu-image" />`
+              : `<div class="menu-image bg-light d-flex align-items-center justify-content-center text-muted small">No Img</div>`
+          }
+        </div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-semibold">${m.name}</div>
+              <div class="text-muted small">${m.description || ''}</div>
+            </div>
+            <span class="badge bg-light text-dark border small">${m.category || 'Lainnya'}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <div>
+              <div class="fw-bold">${formatRupiah(m.price)}</div>
+              ${disabled ? '<span class="badge badge-kosong mt-1">Kosong / habis</span>' : ''}
+            </div>
+            <div class="text-end">
+              ${
+                disabled
+                  ? ''
+                  : `
+              <button class="btn btn-sm btn-outline-secondary mb-1 btn-minus" data-id="${m.id}">-</button>
+              <div id="qty-${m.id}" class="fw-semibold mb-1">${cart[m.id] || 0}</div>
+              <button class="btn btn-sm btn-outline-secondary btn-plus" data-id="${m.id}">+</button>
+              `
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    wrap.appendChild(card);
+  });
+
+  wrap.onclick = onMenuClick;
+}
+
+function onMenuClick(e) {
+  const plus = e.target.closest('.btn-plus');
+  const minus = e.target.closest('.btn-minus');
+  if (!plus && !minus) return;
+  const id = parseInt((plus || minus).dataset.id, 10);
+  const item = menuData.find(x => x.id == id);
+  if (!item || !item.is_active) return;
+
+  if (!cart[id]) cart[id] = 0;
+  if (plus) cart[id]++;
+  if (minus) cart[id] = Math.max(0, cart[id] - 1);
+
+  const qtyEl = document.getElementById('qty-' + id);
+  if (qtyEl) qtyEl.innerText = cart[id];
+  renderCart();
+}
+
+function renderCart() {
+  const ul = document.getElementById('cart-list');
+  ul.innerHTML = '';
+  let total = 0;
+  for (const id in cart) {
+    const qty = cart[id];
+    if (qty <= 0) continue;
+    const m = menuData.find(x => x.id == id);
+    if (!m) continue;
+    const li = document.createElement('li');
+    li.innerText = `${m.name} x${qty} (${formatRupiah(m.price * qty)})`;
+    ul.appendChild(li);
+    total += m.price * qty;
+  }
+  document.getElementById('cart-total').innerText = formatRupiah(total);
+  document.getElementById('btn-order').disabled = total <= 0;
+}
+
+// search box
+document.getElementById('search-input').addEventListener('input', e => {
+  searchTerm = e.target.value;
+  renderMenu();
+});
+
+// ==== ORDER CREATION & PAYMENT ====
+const btnOrder = document.getElementById('btn-order');
+
+btnOrder.addEventListener('click', async () => {
+  const items = [];
+  for (const id in cart) {
+    const qty = cart[id];
+    if (qty <= 0) continue;
+    const m = menuData.find(x => x.id == id);
+    if (!m) continue;
+    items.push({
+      menu_id: m.id,
+      name: m.name,
+      price: m.price,
+      qty: qty
+    });
+  }
+  if (items.length === 0) return;
+
+  const res = await fetch(`${API_BASE}/orders.php`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      action: 'create',
+      token: token,
+      items: items
+    })
+  });
+  const data = await res.json();
+  if (!data.success) {
+    alert('Gagal membuat pesanan: ' + (data.error || ''));
+    return;
+  }
+  lastCreatedOrderId = data.order_id;
+  lastTotals = { subtotal: data.subtotal, tax: data.tax, total: data.total };
+
+  cart = {};
+  document.querySelectorAll('[id^="qty-"]').forEach(el => el.innerText = '0');
+  renderCart();
+
+  statusText.textContent = 'Menunggu pembayaran (pending)';
+  statusTotal.textContent = formatRupiah(data.total);
+
+  document.getElementById('pay-subtotal').innerText = formatRupiah(data.subtotal);
+  document.getElementById('pay-tax').innerText = formatRupiah(data.tax);
+  document.getElementById('pay-total').innerText = formatRupiah(data.total);
+  paymentModal.show();
+});
+
+document.getElementById('btn-pay-ewallet').addEventListener('click', async () => {
+  if (!lastCreatedOrderId) {
+    alert('Order belum terdeteksi.');
+    return;
+  }
+  const res = await fetch(`${API_BASE}/orders.php`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ action:'mark_paid', order_id:lastCreatedOrderId })
+  });
+  const data = await res.json();
+  if (!data.success) {
+    alert('Gagal konfirmasi bayar: ' + (data.error || ''));
+    return;
+  }
+  paymentModal.hide();
+  alert('Pembayaran e-wallet (dummy) berhasil. Pesanan diproses.');
+  updateStatus();
+});
+
+document.getElementById('btn-pay-qris').addEventListener('click', () => {
+  if (!lastCreatedOrderId) {
+    alert('Order belum terdeteksi.');
+    return;
+  }
+  paymentModal.hide();
+  const base = window.location.origin + window.location.pathname.replace('customer.html','payment.html');
+  const payUrl = `${base}?orderId=${encodeURIComponent(lastCreatedOrderId)}`;
+  const qrContainer = document.getElementById('qris-qr');
+  qrContainer.innerHTML = '';
+  new QRCode(qrContainer, { text: payUrl, width: 220, height: 220 });
+  qrisModal.show();
+});
+
+// ==== STATUS POLLING ====
+async function updateStatus() {
+  const res = await fetch(`${API_BASE}/orders.php?mode=by_token&token=${encodeURIComponent(token)}`);
+  const data = await res.json();
+  btnNewOrder.classList.add('d-none');
+
+  if (!data) {
+    statusText.textContent = 'Belum pesan';
+    statusTotal.textContent = 'Rp 0';
+    return;
+  }
+
+  let text = data.status;
+  if (data.status === 'pending_bayar') text = 'Menunggu pembayaran';
+  if (data.status === 'diproses')      text = 'Sedang diproses';
+  if (data.status === 'matang')        text = 'Matang';
+  if (data.status === 'disajikan')     text = 'Sudah disajikan';
+
+  statusText.textContent = text + (data.paid ? ' (sudah bayar)' : ' (belum bayar)');
+  statusTotal.textContent = formatRupiah(data.total || 0);
+
+  if (data.status === 'disajikan') {
+    btnNewOrder.classList.remove('d-none');
+  }
+}
+
+btnNewOrder.addEventListener('click', () => {
+  statusText.textContent = 'Belum pesan';
+  statusTotal.textContent = 'Rp 0';
+  btnNewOrder.classList.add('d-none');
+});
+
+// init
+setInterval(updateStatus, 3000);
+loadMenu().then(updateStatus);
+</script>
+</body>
+</html>
